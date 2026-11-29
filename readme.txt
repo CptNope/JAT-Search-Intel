@@ -4,7 +4,7 @@ Tags: seo, schema, llms-txt, ai-search, redirects
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.8.35
+Stable tag: 3.8.36
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -262,6 +262,9 @@ Sends an HTTP HEAD request to each external URL linked from your content to chec
 
 == Changelog ==
 
+= 3.8.36 =
+* Fixed: focus keywords with an apostrophe or quote marks (for example "God's Eye Lite") now match your content, title and description. WordPress shows curly quotes on the page, and the check used to treat them as different characters.
+
 = 3.8.35 =
 * Fixed: readability scores are now realistic for pages with headings, lists and tables. Each heading, list item and table cell counts as its own sentence, code is ignored, and full stops in version numbers and web addresses no longer count as sentence ends. Use Bulk Tools to rescore existing content.
 
@@ -491,6 +494,9 @@ Every feature other SEO plugins sell in their premium plans, free.
 Earlier releases are listed in CHANGELOG.md in the development repository.
 
 == Upgrade Notice ==
+
+= 3.8.36 =
+Focus keywords with apostrophes are found in your content again.
 
 = 3.8.35 =
 More accurate readability scores; rescore your content in Bulk Tools.

@@ -192,6 +192,13 @@ class Content_Analyzer {
      * Run full analysis on content.
      */
     public function analyze( int $post_id, string $content, string $title, string $keyword, string $description ): array {
+        // WordPress turns ' and " into curly quotes (and their entities) when it renders content,
+        // so a keyword like "God's Eye" never matched "God’s Eye" on the page. Compare straight quotes.
+        $content     = self::straight_quotes( $content );
+        $title       = self::straight_quotes( $title );
+        $keyword     = self::straight_quotes( $keyword );
+        $description = self::straight_quotes( $description );
+
         $text       = wp_strip_all_tags( $content );
         $word_count = str_word_count( $text );
 
@@ -572,6 +579,22 @@ class Content_Analyzer {
             'max'    => 100,
             'checks' => $checks,
         ];
+    }
+
+    /**
+     * Replace curly quotes, primes and their HTML entities with straight quotes.
+     *
+     * Only quote characters are touched, so markup in $value is left as it was.
+     *
+     * @param string $value Text or HTML.
+     * @return string
+     */
+    public static function straight_quotes( string $value ): string {
+        return str_replace(
+            [ "\u{2018}", "\u{2019}", "\u{201A}", "\u{201B}", "\u{2032}", '&#8216;', '&#8217;', '&#8218;', '&#039;', '&#39;', '&lsquo;', '&rsquo;', '&apos;', "\u{201C}", "\u{201D}", "\u{201E}", "\u{2033}", '&#8220;', '&#8221;', '&ldquo;', '&rdquo;' ],
+            [ "'", "'", "'", "'", "'", "'", "'", "'", "'", "'", "'", "'", "'", '"', '"', '"', '"', '"', '"', '"', '"' ],
+            $value
+        );
     }
 
     /**
