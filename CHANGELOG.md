@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [3.8.37] — 2026-11-29
+
+### Fixed
+- Entity markup (`GEO_Manager::enhance_content_entities()`) nested entities whose names overlap. With both "Jeremy Anderson Tech" (Organization) and "Jeremy Anderson" (Person) stored, the shorter name matched inside the markup already added for the longer one, leaving an empty `<a itemprop="url">` that Lighthouse reports as "Links do not have a discernible name" and an accessibility tree that is not well formed. Entities are now matched longest name first, added markup is held back until every entity has been placed, and text inside links, buttons, headings, scripts, code, SVG and form labels is skipped. Found in the home page hero of jeremyanderson.tech, which scored 92 for accessibility.
+
 ## [3.8.36] — 2026-11-29
 
 ### Fixed
