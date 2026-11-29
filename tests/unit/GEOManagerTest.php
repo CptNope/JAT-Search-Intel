@@ -181,6 +181,39 @@ class GEOManagerTest extends TestCase {
         $this->assertSame( 'Try Googleplex. Google is a search engine.', strip_tags( $result ) );
     }
 
+    public function test_enhance_content_entities_does_not_nest_overlapping_names(): void {
+        global $si_test_state;
+        $si_test_state['post_meta'][1]['_jat_search_intel_entities'] = [
+            [ 'name' => 'Jeremy Anderson', 'type' => 'Person', 'url' => 'https://example.com/about/' ],
+            [ 'name' => 'Jeremy Anderson Tech', 'type' => 'Organization', 'url' => 'https://example.com/' ],
+        ];
+
+        $mgr    = $this->make_manager();
+        $result = $mgr->enhance_content_entities( '<p>Jeremy Anderson Tech is run by Jeremy Anderson.</p>' );
+
+        $this->assertSame( 'Jeremy Anderson Tech is run by Jeremy Anderson.', strip_tags( $result ) );
+        $this->assertSame( 1, substr_count( $result, 'schema.org/Organization' ) );
+        $this->assertSame( 1, substr_count( $result, 'schema.org/Person' ) );
+        $this->assertStringNotContainsString( '<span itemscope itemtype="https://schema.org/Person"></span>', $result );
+        // No link inside another link.
+        $this->assertDoesNotMatchRegularExpression( '#<a [^>]*>(?:(?!</a>).)*<a #s', $result );
+    }
+
+    public function test_enhance_content_entities_skips_links_and_headings(): void {
+        global $si_test_state;
+        $si_test_state['post_meta'][1]['_jat_search_intel_entities'] = [
+            [ 'name' => 'Google', 'type' => 'Organization', 'url' => 'https://google.com/' ],
+        ];
+
+        $mgr     = $this->make_manager();
+        $content = '<h2>Google rankings</h2><p><a href="/x">Google tips</a></p>';
+        $this->assertSame( $content, $mgr->enhance_content_entities( $content ) );
+
+        $result = $mgr->enhance_content_entities( $content . '<p>Ask Google.</p>' );
+        $this->assertStringContainsString( '<p>Ask <span itemscope', $result );
+        $this->assertStringContainsString( '<h2>Google rankings</h2>', $result );
+    }
+
     public function test_enhance_content_entities_uses_link_for_url(): void {
         global $si_test_state;
         $si_test_state['post_meta'][1]['_jat_search_intel_entities'] = [

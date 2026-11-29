@@ -518,35 +518,85 @@ class GEO_Manager {
 
         $allowed_types = [ 'Person', 'Organization', 'Place', 'Product', 'Event', 'Thing', 'CreativeWork', 'Brand', 'MedicalEntity', 'SoftwareApplication' ];
 
+        // Longest names first, so "Jeremy Anderson Tech" is wrapped before
+        // "Jeremy Anderson" and the shorter name can't land inside it.
+        usort(
+            $entities,
+            static function ( $a, $b ): int {
+                return mb_strlen( (string) ( $b['name'] ?? '' ) ) <=> mb_strlen( (string) ( $a['name'] ?? '' ) );
+            }
+        );
+
+        // Split into tags and text, and only touch text that is outside links,
+        // buttons, headings, scripts and code. Inserted markup is held as a
+        // placeholder until the end, so a later entity can't match inside it.
+        $parts = preg_split( '/(<[^>]+>)/', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
+        if ( false === $parts ) {
+            return $content;
+        }
+        $skip_tags = [ 'a', 'button', 'script', 'style', 'code', 'pre', 'textarea', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'title', 'svg', 'label', 'option' ];
+        $depth     = 0;
+        $usable    = [];
+        foreach ( $parts as $i => $part ) {
+            if ( '' !== $part && '<' === $part[0] ) {
+                if ( preg_match( '#^<(/?)([a-z0-9]+)#i', $part, $tag ) && in_array( strtolower( $tag[2] ), $skip_tags, true ) && '/' !== substr( $part, -2, 1 ) ) {
+                    $depth = '/' === $tag[1] ? max( 0, $depth - 1 ) : $depth + 1;
+                }
+                continue;
+            }
+            if ( 0 === $depth && '' !== trim( $part ) ) {
+                $usable[] = $i;
+            }
+        }
+
+        $held = [];
         foreach ( $entities as $entity ) {
             if ( empty( $entity['name'] ) || empty( $entity['type'] ) ) {
                 continue;
             }
 
-            $name = preg_quote( $entity['name'], '/' );
-            $type = sanitize_text_field( $entity['type'] );
+            $name = preg_quote( (string) $entity['name'], '/' );
+            $type = sanitize_text_field( (string) $entity['type'] );
             if ( ! in_array( $type, $allowed_types, true ) ) {
                 $type = 'Thing';
             }
-            $url = ! empty( $entity['url'] ) ? esc_url( $entity['url'] ) : '';
+            $url = ! empty( $entity['url'] ) ? esc_url( (string) $entity['url'] ) : '';
 
-            // Wrap the first whole-word occurrence in text between tags (never inside a tag).
-            $result = preg_replace_callback(
-                '/(?<=>)([^<]*?)(?<![\w])(' . $name . ')(?![\w])/iu',
-                static function ( array $m ) use ( $type, $url ): string {
-                    $label = '<span itemprop="name">' . $m[2] . '</span>';
-                    if ( '' !== $url ) {
-                        $label = '<a href="' . $url . '" itemprop="url">' . $label . '</a>';
-                    }
-                    return $m[1] . '<span itemscope itemtype="https://schema.org/' . $type . '">' . $label . '</span>';
-                },
-                $content,
-                1
-            );
-            if ( null !== $result ) {
-                $content = $result;
+            // Wrap the first whole-word occurrence in usable text.
+            foreach ( $usable as $i ) {
+                $result = preg_replace_callback(
+                    '/(?<![\w])(' . $name . ')(?![\w])/iu',
+                    static function ( array $m ) use ( $type, $url, &$held ): string {
+                        $label = '<span itemprop="name">' . $m[1] . '</span>';
+                        if ( '' !== $url ) {
+                            $label = '<a href="' . $url . '" itemprop="url">' . $label . '</a>';
+                        }
+                        $held[] = '<span itemscope itemtype="https://schema.org/' . $type . '">' . $label . '</span>';
+                        return "\x1A" . ( count( $held ) - 1 ) . "\x1A";
+                    },
+                    $parts[ $i ],
+                    1,
+                    $count
+                );
+                if ( null !== $result && $count > 0 ) {
+                    $parts[ $i ] = $result;
+                    break;
+                }
             }
         }
+
+        if ( ! $held ) {
+            return $content;
+        }
+
+        $content = implode( '', $parts );
+        $content = (string) preg_replace_callback(
+            '/\x1A(\d+)\x1A/',
+            static function ( array $m ) use ( $held ): string {
+                return $held[ (int) $m[1] ] ?? '';
+            },
+            $content
+        );
 
         return $content;
     }

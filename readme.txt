@@ -4,7 +4,7 @@ Tags: seo, schema, llms-txt, ai-search, redirects
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.8.36
+Stable tag: 3.8.37
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -262,6 +262,9 @@ Sends an HTTP HEAD request to each external URL linked from your content to chec
 
 == Changelog ==
 
+= 3.8.37 =
+* Fixed: entity markup no longer nests one name inside another. When one entity's name contained another (for example "Jeremy Anderson Tech" and "Jeremy Anderson"), the shorter name was wrapped inside the longer one and left an empty link that accessibility checkers flag. Names are now matched longest first, and text inside links, buttons, headings and code is left alone.
+
 = 3.8.36 =
 * Fixed: focus keywords with an apostrophe or quote marks (for example "God's Eye Lite") now match your content, title and description. WordPress shows curly quotes on the page, and the check used to treat them as different characters.
 
@@ -494,6 +497,9 @@ Every feature other SEO plugins sell in their premium plans, free.
 Earlier releases are listed in CHANGELOG.md in the development repository.
 
 == Upgrade Notice ==
+
+= 3.8.37 =
+Fixes an empty link that entity markup could add when one entity name contains another.
 
 = 3.8.36 =
 Focus keywords with apostrophes are found in your content again.
