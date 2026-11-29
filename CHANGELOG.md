@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [3.8.36] — 2026-11-29
+
+### Fixed
+- A focus keyword with an apostrophe or quote marks never matched: WordPress stores and renders them as curly quotes or entities (`God&#8217;s`, `God’s`), so "God's Eye Lite" was reported as missing from content it opened, and from titles and descriptions typed with a curly apostrophe. `analyze()` now compares straight quotes in the content, title, keyword and description through the new `Content_Analyzer::straight_quotes()`, which touches only quote characters and their entities. Found on the God's Eye Lite project page on jeremyanderson.tech, which scored 60 for SEO with the keyword in its first sentence.
+
 ## [3.8.35] — 2026-11-28
 
 ### Fixed

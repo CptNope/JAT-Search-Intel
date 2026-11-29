@@ -189,6 +189,21 @@ class ContentAnalyzerTest extends TestCase {
         $this->assertEquals( 0, $result['score'] );
     }
 
+    public function test_keyword_with_apostrophe_matches_curly_quotes_in_content(): void {
+        $content = '<p>God&#8217;s Eye Lite is a free live world map that runs in your browser and shows satellites, earthquakes and weather.</p>';
+
+        $results = $this->analyzer->analyze( 0, $content, "God’s Eye Lite: Live World Map", "God's Eye Lite", 'God’s Eye Lite shows live data on a 3D globe.' );
+
+        $this->assertSame( 1, $results['keyword_data']['occurrences'] );
+        $this->assertTrue( $results['keyword_data']['in_title'] );
+        $this->assertTrue( $results['keyword_data']['in_description'] );
+        $this->assertTrue( $results['keyword_data']['in_first_para'] );
+    }
+
+    public function test_straight_quotes_leaves_markup_alone(): void {
+        $this->assertSame( '<a href="/x">It\'s "here"</a>', Content_Analyzer::straight_quotes( '<a href="/x">It&#8217;s “here”</a>' ) );
+    }
+
     public function test_readability_text_ends_sentences_at_blocks(): void {
         $html = '<h2>Features</h2><ul><li>Offline maps</li><li>Solar power.</li></ul><p>It runs anywhere</p>';
 
