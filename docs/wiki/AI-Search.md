@@ -58,7 +58,7 @@ Every public post and page is also available as clean Markdown at its URL plus `
 
 ## IndexNow
 
-IndexNow tells Bing about new and updated pages within minutes. Bing powers ChatGPT search and Copilot. The key is generated and served for you, so there's nothing to set up. IndexNow is opt-in because it sends your URLs to Bing (and optionally Yandex and Naver).
+IndexNow tells Bing about new and updated pages within minutes. Bing powers ChatGPT search and Copilot. The key is generated and served for you, so there's nothing to set up. IndexNow is opt-in because it sends your URLs to Bing (and optionally Yandex and Naver). Bing shares what it receives with the other IndexNow engines, so Bing alone is the default. Submissions go out in the background just after you save, so saving never waits on Bing, and the same URL isn't sent again within ten minutes.
 
 ## AI traffic
 

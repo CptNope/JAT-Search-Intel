@@ -4,7 +4,7 @@ Tags: seo, schema, llms-txt, ai-search, redirects
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.8.37
+Stable tag: 3.8.38
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -249,7 +249,7 @@ Fetches organic traffic per page once a day. Sends your GA4 property ID and acce
 Measures Core Web Vitals for your public URLs weekly or on demand. Sends the page URLs being tested and your API key. [Google APIs Terms](https://developers.google.com/terms), [Google Privacy Policy](https://policies.google.com/privacy).
 
 = IndexNow (optional) =
-Notifies search engines when you publish or update content. Sends the changed URL and your IndexNow key to the engines you select: Bing ([Services Agreement](https://www.microsoft.com/servicesagreement), [Privacy](https://privacy.microsoft.com/privacystatement)), Yandex ([Terms](https://yandex.com/legal/rules/), [Privacy](https://yandex.com/legal/confidential/)) and Naver ([Terms](https://policy.naver.com/policy/service_en.html), [Privacy](https://policy.naver.com/policy/privacy_en.html)). See [indexnow.org](https://www.indexnow.org/).
+Notifies search engines when you publish or update content, in the background a moment after you save. Sends the changed URL and your IndexNow key to Bing by default, which shares it with the other IndexNow engines; you can choose others with the `indexnow_providers` setting: Bing ([Services Agreement](https://www.microsoft.com/servicesagreement), [Privacy](https://privacy.microsoft.com/privacystatement)), Yandex ([Terms](https://yandex.com/legal/rules/), [Privacy](https://yandex.com/legal/confidential/)) and Naver ([Terms](https://policy.naver.com/policy/service_en.html), [Privacy](https://policy.naver.com/policy/privacy_en.html)). See [indexnow.org](https://www.indexnow.org/).
 
 = Slack incoming webhooks (Notifications, optional) =
 Posts score-drop alerts and the weekly digest to the Slack webhook URL you enter. Sends post titles, URLs and scores. [Slack Terms](https://slack.com/terms-of-service), [Slack Privacy Policy](https://slack.com/trust/privacy/privacy-policy).
@@ -261,6 +261,10 @@ When you show a location as a map with the Local Business block or shortcode, th
 Sends an HTTP HEAD request to each external URL linked from your content to check whether it still resolves. Only the linked URL is requested; no site data is sent.
 
 == Changelog ==
+
+= 3.8.38 =
+* Improved: IndexNow no longer slows down saving. URLs are sent in the background just after you save, each one once, instead of while the editor waits, and the same URL is not sent again within ten minutes.
+* Changed: IndexNow sends to Bing only by default. Bing shares submissions with the other IndexNow engines, so sending to three engines tripled the requests for no gain. A provider list you chose yourself is kept.
 
 = 3.8.37 =
 * Fixed: entity markup no longer nests one name inside another. When one entity's name contained another (for example "Jeremy Anderson Tech" and "Jeremy Anderson"), the shorter name was wrapped inside the longer one and left an empty link that accessibility checkers flag. Names are now matched longest first, and text inside links, buttons, headings and code is left alone.
@@ -497,6 +501,9 @@ Every feature other SEO plugins sell in their premium plans, free.
 Earlier releases are listed in CHANGELOG.md in the development repository.
 
 == Upgrade Notice ==
+
+= 3.8.38 =
+Saving is faster: IndexNow now notifies Bing in the background, once per URL.
 
 = 3.8.37 =
 Fixes an empty link that entity markup could add when one entity name contains another.

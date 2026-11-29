@@ -6,6 +6,12 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [3.8.38] — 2026-11-29
+
+### Changed
+- IndexNow submissions no longer run while the editor waits. Saving a post sent its URL to every enabled engine with a blocking 10-second request each (up to 30 seconds with the default three), and the block editor's save plus its meta-box save could send the same URL twice. URLs are now queued during the request, deduplicated, skipped if sent in the last ten minutes, and handed to a single WP-Cron event (`jat_search_intel_indexnow_submit`) at shutdown. The request timeout is 5 seconds.
+- IndexNow sends to Bing only by default. Every IndexNow engine shares what one receives, so the old default of Bing, Yandex and Naver tripled the requests for no benefit. Sites still storing that exact old default now send to Bing only; any other provider list is kept as chosen. Found on jeremyanderson.tech, where Bing Webmaster Tools showed over 1,000 submissions on busy days.
+
 ## [3.8.37] — 2026-11-29
 
 ### Fixed
