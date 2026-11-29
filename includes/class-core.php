@@ -628,7 +628,7 @@ class Core {
             // IndexNow
             'enable_indexnow'        => false,
             'indexnow_api_key'       => '',
-            'indexnow_providers'     => [ 'bing', 'yandex', 'naver' ],
+            'indexnow_providers'     => [ 'bing' ],
 
             // Local Business
             'enable_local_business'  => false,

@@ -92,11 +92,57 @@ class IndexNowTest extends TestCase {
 			'body'     => '',
 		];
 
-		$results = $this->indexnow->submit_url( 'https://example.com/test-page' );
+		$indexnow = new IndexNow( [
+			'enable_indexnow'    => true,
+			'indexnow_api_key'   => 'test-key-123',
+			'indexnow_providers' => [ 'bing', 'yandex' ],
+		] );
+		$results  = $indexnow->submit_url( 'https://example.com/test-page' );
 
 		$this->assertArrayHasKey( 'bing', $results );
 		$this->assertArrayHasKey( 'yandex', $results );
-		$this->assertArrayHasKey( 'naver', $results );
+		$this->assertArrayNotHasKey( 'naver', $results );
+	}
+
+	public function test_old_three_engine_default_sends_to_bing_only(): void {
+		global $si_test_state;
+		$si_test_state['remote_response'] = [
+			'response' => [ 'code' => 200, 'message' => 'OK' ],
+			'body'     => '',
+		];
+
+		$results = $this->indexnow->submit_url( 'https://example.com/test-page' );
+
+		$this->assertSame( [ 'bing' ], array_keys( $results ) );
+	}
+
+	public function test_saves_queue_one_background_submission(): void {
+		global $si_test_state;
+		$this->indexnow->queue_url( 'https://example.com/a/' );
+		$this->indexnow->queue_url( 'https://example.com/a/' );
+		$this->indexnow->queue_url( 'https://example.com/b/' );
+
+		$this->assertEmpty( $this->indexnow->get_log(), 'Nothing is sent while the request is running.' );
+		$this->indexnow->schedule_queue();
+		$this->assertArrayHasKey( IndexNow::CRON_HOOK, $si_test_state['single_events'] ?? [] );
+
+		// The same URLs saved again within ten minutes are not queued again.
+		unset( $si_test_state['single_events'] );
+		$this->indexnow->queue_url( 'https://example.com/a/' );
+		$this->indexnow->schedule_queue();
+		$this->assertArrayNotHasKey( IndexNow::CRON_HOOK, $si_test_state['single_events'] ?? [] );
+	}
+
+	public function test_submit_queued_sends_each_url_once(): void {
+		global $si_test_state;
+		$si_test_state['remote_response'] = [
+			'response' => [ 'code' => 200, 'message' => 'OK' ],
+			'body'     => '',
+		];
+
+		$this->indexnow->submit_queued( [ 'https://example.com/a/', 'https://example.com/a/', 'https://example.com/b/' ] );
+
+		$this->assertCount( 2, $this->indexnow->get_log() );
 	}
 
 	public function test_submit_url_success_response(): void {

@@ -33,6 +33,19 @@ class IndexNow {
 	 */
 	private const MAX_LOG_ENTRIES = 100;
 
+	/**
+	 * Cron hook that submits queued URLs in the background.
+	 */
+	public const CRON_HOOK = 'jat_search_intel_indexnow_submit';
+
+	/**
+	 * Seconds during which the same URL is not submitted again.
+	 */
+	private const RESUBMIT_GAP = 600;
+
+	/** @var string[] URLs queued during this request. */
+	private $queue = [];
+
 	/** @var array */
 	private $settings;
 
@@ -44,9 +57,17 @@ class IndexNow {
 	public function __construct( array $settings ) {
 		$this->settings = $settings;
 
+		// IndexNow engines share what one of them receives, so one endpoint is
+		// enough. Sites that still carry the old three-engine default send to
+		// Bing only; a list someone chose on purpose is left alone.
+		if ( isset( $this->settings['indexnow_providers'] ) && [ 'bing', 'yandex', 'naver' ] === array_values( (array) $this->settings['indexnow_providers'] ) ) {
+			$this->settings['indexnow_providers'] = [ 'bing' ];
+		}
+
 		if ( ! empty( $settings['enable_indexnow'] ) && ! empty( $settings['indexnow_api_key'] ) ) {
 			add_action( 'transition_post_status', [ $this, 'on_status_change' ], 10, 3 );
 			add_action( 'post_updated', [ $this, 'ping_on_update' ], 10, 3 );
+			add_action( self::CRON_HOOK, [ $this, 'submit_queued' ] );
 		}
 
 		// Serve the API key verification file.
@@ -101,7 +122,7 @@ class IndexNow {
 
 		$url = get_permalink( $post_id );
 		if ( $url ) {
-			$this->submit_url( $url );
+			$this->queue_url( $url );
 		}
 	}
 
@@ -124,7 +145,7 @@ class IndexNow {
 
 		$url = get_permalink( $post_id );
 		if ( $url ) {
-			$this->submit_url( $url );
+			$this->queue_url( $url );
 		}
 	}
 
@@ -155,7 +176,7 @@ class IndexNow {
 			], $endpoint );
 
 			$response = wp_remote_get( $request_url, [
-				'timeout'  => 10,
+				'timeout'  => 5,
 				'blocking' => true,
 			] );
 
@@ -172,6 +193,54 @@ class IndexNow {
 		$this->add_log_entry( $url, $results );
 
 		return $results;
+	}
+
+	/**
+	 * Queue a URL for submission at the end of the request.
+	 *
+	 * Saving in the block editor fires several save hooks (the post, then the
+	 * meta boxes), so URLs are collected and sent once, in the background, and
+	 * a URL sent in the last ten minutes is skipped.
+	 *
+	 * @param string $url URL.
+	 */
+	public function queue_url( string $url ): void {
+		if ( ! $this->queue ) {
+			add_action( 'shutdown', [ $this, 'schedule_queue' ] );
+		}
+		$this->queue[ $url ] = $url;
+	}
+
+	/**
+	 * Hand the queued URLs to WP-Cron so the editor never waits on IndexNow.
+	 */
+	public function schedule_queue(): void {
+		$urls = [];
+		foreach ( $this->queue as $url ) {
+			$key = 'jat_si_indexnow_' . md5( $url );
+			if ( get_transient( $key ) ) {
+				continue;
+			}
+			set_transient( $key, 1, self::RESUBMIT_GAP );
+			$urls[] = $url;
+		}
+		$this->queue = [];
+		if ( $urls ) {
+			wp_schedule_single_event( time(), self::CRON_HOOK, [ $urls ] );
+		}
+	}
+
+	/**
+	 * Submit URLs queued by schedule_queue() (runs in WP-Cron).
+	 *
+	 * @param array $urls URLs.
+	 */
+	public function submit_queued( $urls ): void {
+		foreach ( array_unique( array_map( 'strval', (array) $urls ) ) as $url ) {
+			if ( '' !== $url ) {
+				$this->submit_url( $url );
+			}
+		}
 	}
 
 	/**
