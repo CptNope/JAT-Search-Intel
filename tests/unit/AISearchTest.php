@@ -159,4 +159,20 @@ class AISearchTest extends TestCase {
 		$this->make();
 		$this->assertArrayNotHasKey( 'robots_txt', $si_test_state['filters'] );
 	}
+
+	// ── Page caches ─────────────────────────────────────────────────────
+
+	public function test_prevent_page_caching_defines_donotcachepage(): void {
+		AI_Search::prevent_page_caching();
+		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) );
+		$this->assertTrue( DONOTCACHEPAGE );
+	}
+
+	public function test_markdown_response_tells_page_caches_not_to_store_it(): void {
+		$src = (string) file_get_contents( JAT_SEARCH_INTEL_DIR . 'includes/class-ai-search.php' );
+		$serve = substr( $src, strpos( $src, 'function maybe_serve_markdown' ) );
+		$serve = substr( $serve, 0, strpos( $serve, 'exit;' ) );
+		$this->assertStringContainsString( 'self::prevent_page_caching()', $serve );
+		$this->assertLessThan( strpos( $serve, 'echo ' ), strpos( $serve, 'self::prevent_page_caching()' ) );
+	}
 }

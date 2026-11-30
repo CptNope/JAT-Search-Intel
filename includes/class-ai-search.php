@@ -379,6 +379,12 @@ class AI_Search {
 			return;
 		}
 
+		// The Markdown answer can share its URL with the HTML page (Accept
+		// negotiation), and page caches such as Breeze, WP Rocket or W3 Total
+		// Cache key on the URL alone. Keep them from storing it, or every
+		// visitor gets raw Markdown instead of the page.
+		self::prevent_page_caching();
+
 		status_header( 200 );
 		nocache_headers();
 		header( 'Content-Type: text/markdown; charset=utf-8' );
@@ -388,6 +394,22 @@ class AI_Search {
 
 		echo $this->render_markdown( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text/markdown response built from sanitized content.
 		exit;
+	}
+
+	/**
+	 * Tell full-page caches not to store the current response.
+	 *
+	 * `DONOTCACHEPAGE` is the constant WordPress page-cache plugins check
+	 * before saving a page; the action lets other caches hook in.
+	 */
+	public static function prevent_page_caching(): void {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		/**
+		 * Fires before a response that must not be stored by a page cache.
+		 */
+		do_action( 'jat_search_intel_do_not_cache_page' );
 	}
 
 	/**
