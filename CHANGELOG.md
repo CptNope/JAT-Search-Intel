@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [3.8.39] — 2026-11-30
+
+### Fixed
+- The Markdown representation served to AI agents (`AI_Search::maybe_serve_markdown()`) could be stored by a full-page cache and served to browsers. When an agent requested a page with `Accept: text/markdown`, the Markdown answer went out on the same URL as the HTML page, and URL-keyed page caches such as Breeze saved it, so visitors saw raw Markdown as unstyled text. The response now defines `DONOTCACHEPAGE` (new `AI_Search::prevent_page_caching()`, with a `jat_search_intel_do_not_cache_page` action for other caches) before any output. Found on the About page of jeremyanderson.tech.
+
 ## [3.8.38] — 2026-11-29
 
 ### Changed

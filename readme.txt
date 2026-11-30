@@ -4,7 +4,7 @@ Tags: seo, schema, llms-txt, ai-search, redirects
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.8.38
+Stable tag: 3.8.39
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -262,6 +262,9 @@ Sends an HTTP HEAD request to each external URL linked from your content to chec
 
 == Changelog ==
 
+= 3.8.39 =
+* Fixed: a page cache could store the Markdown copy of a page that an AI agent asked for and then show it to every visitor as plain text. The Markdown answer now tells page caches (Breeze, WP Rocket, W3 Total Cache and others that honour DONOTCACHEPAGE) not to store it.
+
 = 3.8.38 =
 * Improved: IndexNow no longer slows down saving. URLs are sent in the background just after you save, each one once, instead of while the editor waits, and the same URL is not sent again within ten minutes.
 * Changed: IndexNow sends to Bing only by default. Bing shares submissions with the other IndexNow engines, so sending to three engines tripled the requests for no gain. A provider list you chose yourself is kept.
@@ -501,6 +504,9 @@ Every feature other SEO plugins sell in their premium plans, free.
 Earlier releases are listed in CHANGELOG.md in the development repository.
 
 == Upgrade Notice ==
+
+= 3.8.39 =
+Stops page caches from showing visitors the plain-text Markdown copy of a page meant for AI agents.
 
 = 3.8.38 =
 Saving is faster: IndexNow now notifies Bing in the background, once per URL.
