@@ -400,8 +400,11 @@ class GEO_Manager {
         ] );
 
         return array_values( array_filter( $posts, static function ( $p ) {
+            // A permalink with a #fragment is a section of another page (a
+            // theme may point small items at a hub page); list the hub instead.
             return ! get_post_meta( $p->ID, '_jat_search_intel_noindex', true )
-                && ! get_post_meta( $p->ID, '_jat_search_intel_ai_noindex', true );
+                && ! get_post_meta( $p->ID, '_jat_search_intel_ai_noindex', true )
+                && false === strpos( (string) get_permalink( $p ), '#' );
         } ) );
     }
 
@@ -445,10 +448,32 @@ class GEO_Manager {
         $pages = $this->llms_items( 'page', 30 );
         $posts = $this->llms_items( 'post', $full ? 100 : 30 );
 
+        // Other post types Search Intel is enabled on (services, projects,
+        // products...), each as its own section.
+        $extra = [];
+        foreach ( (array) ( $this->settings['enabled_post_types'] ?? [] ) as $type ) {
+            $object = get_post_type_object( (string) $type );
+            if ( ! $object || ! $object->public || in_array( $type, [ 'post', 'page', 'attachment' ], true ) ) {
+                continue;
+            }
+            $items = $this->llms_items( (string) $type, 30 );
+            if ( $items ) {
+                $extra[ wp_strip_all_tags( $object->labels->name ) ] = $items;
+            }
+        }
+
         if ( $pages ) {
             $out .= "## Pages\n\n";
             foreach ( $pages as $page ) {
                 $out .= sprintf( "- [%s](%s): %s\n", wp_strip_all_tags( $page->post_title ), esc_url_raw( $this->llms_link( $page->ID ) ), $this->llms_description( $page, 20 ) );
+            }
+            $out .= "\n";
+        }
+
+        foreach ( $extra as $label => $items ) {
+            $out .= "## {$label}\n\n";
+            foreach ( $items as $item ) {
+                $out .= sprintf( "- [%s](%s): %s\n", wp_strip_all_tags( $item->post_title ), esc_url_raw( $this->llms_link( $item->ID ) ), $this->llms_description( $item, 20 ) );
             }
             $out .= "\n";
         }
@@ -461,7 +486,10 @@ class GEO_Manager {
             $out .= "\n";
         }
 
-        $categories = get_categories( [ 'hide_empty' => true, 'number' => 20 ] );
+        // Category archives set to noindex aren't worth pointing crawlers at.
+        $categories = in_array( 'category', (array) ( $this->settings['noindex_taxonomies'] ?? [] ), true )
+            ? []
+            : get_categories( [ 'hide_empty' => true, 'number' => 20 ] );
         if ( $categories ) {
             $out .= "## Optional\n\n";
             foreach ( $categories as $cat ) {
@@ -473,7 +501,7 @@ class GEO_Manager {
         if ( $full ) {
             $ai    = new AI_Search( $this->settings );
             $limit = 2 * 1024 * 1024; // 2 MB.
-            foreach ( array_merge( $pages, $posts ) as $item ) {
+            foreach ( array_merge( $pages, ...array_values( $extra ), ...[ $posts ] ) as $item ) {
                 $chunk = "\n---\n\n" . $ai->render_markdown( $item ) . "\n";
                 if ( strlen( $out ) + strlen( $chunk ) > $limit ) {
                     $out .= "\n---\n\n(Truncated: see llms.txt for the full list of links.)\n";
