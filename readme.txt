@@ -4,7 +4,7 @@ Tags: seo, schema, llms-txt, ai-search, redirects
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.8.40
+Stable tag: 3.8.41
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -262,6 +262,9 @@ Sends an HTTP HEAD request to each external URL linked from your content to chec
 
 == Changelog ==
 
+= 3.8.41 =
+* Fixed: llms.txt could leave out older items of a post type when many newer items of that type were hidden from it (noindex, or sections of another page). It now fills each section up to its limit with items that are actually listed.
+
 = 3.8.40 =
 * Improved: llms.txt now lists the other post types Search Intel is turned on for, such as services, projects or products, each in its own section, so AI crawlers can find them. Items whose link points at a section of another page are left out, and so are category archives when categories are set to noindex.
 
@@ -507,6 +510,9 @@ Every feature other SEO plugins sell in their premium plans, free.
 Earlier releases are listed in CHANGELOG.md in the development repository.
 
 == Upgrade Notice ==
+
+= 3.8.41 =
+llms.txt no longer drops older services or posts when newer ones are hidden.
 
 = 3.8.40 =
 llms.txt lists your services, projects and other enabled post types.

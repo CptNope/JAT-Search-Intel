@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [3.8.41] — 2026-12-05
+
+### Fixed
+- `Geo_Manager::llms_items()` applied its limit before filtering out noindex items and sections of other pages, so a post type with many hidden recent items (a theme's service hub members) lost older real items. It now fetches `max( $limit * 4, 100 )` and slices after filtering.
+
 ## [3.8.40] — 2026-12-05
 
 ### Changed
