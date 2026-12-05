@@ -393,19 +393,23 @@ class GEO_Manager {
             'post_type'        => $post_type,
             'post_status'      => 'publish',
             'has_password'     => false,
-            'numberposts'      => $limit,
+            // Fetch extra so items dropped below (noindex, sections of other
+            // pages) don't push real ones past the limit.
+            'numberposts'      => max( $limit * 4, 100 ),
             'orderby'          => 'page' === $post_type ? 'menu_order' : 'date',
             'order'            => 'page' === $post_type ? 'ASC' : 'DESC',
             'suppress_filters' => false,
         ] );
 
-        return array_values( array_filter( $posts, static function ( $p ) {
+        $posts = array_values( array_filter( $posts, static function ( $p ) {
             // A permalink with a #fragment is a section of another page (a
             // theme may point small items at a hub page); list the hub instead.
             return ! get_post_meta( $p->ID, '_jat_search_intel_noindex', true )
                 && ! get_post_meta( $p->ID, '_jat_search_intel_ai_noindex', true )
                 && false === strpos( (string) get_permalink( $p ), '#' );
         } ) );
+
+        return array_slice( $posts, 0, $limit );
     }
 
     /**
