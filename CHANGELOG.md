@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/) and follows t
 
 ---
 
+## [3.8.40] — 2026-12-05
+
+### Changed
+- `llms.txt` and `llms-full.txt` (`Geo_Manager::build_llms_txt()`) now include every public post type in `enabled_post_types` besides posts and pages (services, projects, products...), each under an H2 with the post type's plural label. Before, only pages and posts were listed, so a site's service pages never reached AI crawlers.
+- `Geo_Manager::llms_items()` skips items whose permalink contains a `#` fragment, since those are sections of another page (a theme can point small items at a hub page).
+- The `## Optional` category list is left out when `category` is in `noindex_taxonomies`.
+
 ## [3.8.39] — 2026-11-30
 
 ### Fixed
