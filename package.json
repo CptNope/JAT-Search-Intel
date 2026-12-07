@@ -30,7 +30,7 @@
     "@wordpress/icons": "^21.0.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@wordpress/env": "^12.2.0",
     "@wordpress/scripts": "^37.2.0",
     "stylelint": "^17.4.0",
